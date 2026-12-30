@@ -1,0 +1,686 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Siri AI</title>
+
+    <style>
+        :root {
+            --bg: #1F1019;
+            --sidebar: #170D14;
+            --card: #3B1D30;
+            --primary: #EC4899;
+            --secondary: #F472B6;
+            --text: #FFFFFF;
+            --muted: #F9A8D4;
+            --border: #713B5B;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            height: 100vh;
+        }
+
+        .app {
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: 260px;
+            min-width: 260px;
+            background: var(--sidebar);
+            border-right: 1px solid var(--border);
+            padding: 20px 15px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--secondary);
+            margin-bottom: 30px;
+        }
+
+        .new-chat {
+            width: 100%;
+            padding: 13px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .new-chat:hover {
+            background: var(--secondary);
+        }
+
+        .history-title {
+            margin: 30px 0 15px;
+            color: var(--muted);
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .history-list {
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 11px;
+            margin-bottom: 7px;
+            border-radius: 8px;
+            cursor: pointer;
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .history-item:hover,
+        .history-item.active {
+            background: var(--card);
+            color: white;
+        }
+
+        .history-name {
+            flex: 1;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        .delete-chat {
+            background: transparent;
+            border: none;
+            color: var(--muted);
+            cursor: pointer;
+            font-size: 18px;
+        }
+
+        .sidebar-footer {
+            color: var(--muted);
+            font-size: 12px;
+            text-align: center;
+            padding-top: 15px;
+        }
+
+        /* MAIN */
+        .main {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 30px;
+            overflow-y: auto;
+        }
+
+        .welcome {
+            width: 100%;
+            max-width: 850px;
+            text-align: center;
+            margin-top: auto;
+            margin-bottom: 30px;
+        }
+
+        .robot {
+            font-size: 45px;
+            margin-bottom: 12px;
+        }
+
+        .welcome h1 {
+            color: var(--secondary);
+            font-size: 35px;
+            margin-bottom: 12px;
+        }
+
+        .welcome p {
+            color: var(--muted);
+            line-height: 1.6;
+        }
+
+        /* CARDS */
+        .cards {
+            width: 100%;
+            max-width: 850px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 22px 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            border-color: var(--primary);
+        }
+
+        .card.active {
+            border: 2px solid var(--primary);
+            background: linear-gradient(135deg, #54233F, #321727);
+        }
+
+        .card h3 {
+            color: var(--secondary);
+            margin-bottom: 10px;
+            font-size: 17px;
+        }
+
+        .card p {
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        /* MESSAGES */
+        .chat-messages {
+            width: 100%;
+            max-width: 850px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .message {
+            max-width: 75%;
+            padding: 13px 17px;
+            border-radius: 14px;
+            line-height: 1.6;
+            overflow-wrap: anywhere;
+            white-space: pre-wrap;
+        }
+
+        .user-message {
+            align-self: flex-end;
+            background: var(--primary);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .assistant-message {
+            align-self: flex-start;
+            background: var(--card);
+            color: white;
+            border: 1px solid var(--border);
+            border-bottom-left-radius: 4px;
+        }
+
+        .loading-message {
+            align-self: flex-start;
+            color: var(--muted);
+            font-style: italic;
+        }
+
+        /* INPUT */
+        .input-area {
+            width: 100%;
+            max-width: 850px;
+            display: flex;
+            gap: 10px;
+            padding: 12px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 15px;
+            margin-top: auto;
+        }
+
+        .input-area:focus-within {
+            border-color: var(--primary);
+        }
+
+        .input-area input {
+            flex: 1;
+            min-width: 0;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: white;
+            font-size: 15px;
+            padding: 10px;
+        }
+
+        .input-area input::placeholder {
+            color: var(--muted);
+        }
+
+        .send-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 22px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .send-btn:hover {
+            background: var(--secondary);
+        }
+
+        .send-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        footer {
+            color: var(--muted);
+            font-size: 12px;
+            margin-top: 18px;
+            text-align: center;
+            padding-bottom: 5px;
+        }
+
+        /* MOBILE */
+        @media (max-width: 650px) {
+            .sidebar {
+                width: 180px;
+                min-width: 180px;
+                padding: 15px 10px;
+            }
+
+            .main {
+                padding: 20px 12px;
+            }
+
+            .cards {
+                grid-template-columns: 1fr;
+            }
+
+            .welcome h1 {
+                font-size: 27px;
+            }
+
+            .card {
+                padding: 15px;
+            }
+
+            .message {
+                max-width: 90%;
+            }
+
+            .send-btn {
+                padding: 10px 13px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="app">
+
+    <aside class="sidebar">
+        <div class="logo">🤖 Siri AI</div>
+
+        <button class="new-chat" id="newChat" type="button">
+            + New Chat
+        </button>
+
+        <div class="history-title">RECENT CHATS</div>
+
+        <div class="history-list" id="historyList"></div>
+
+        <div class="sidebar-footer">
+            Built with ❤️ by Siri
+        </div>
+    </aside>
+
+    <main class="main">
+
+        <section class="welcome" id="welcome">
+            <div class="robot">🤖</div>
+            <h1>Siri AI</h1>
+            <p>
+                Your personal AI assistant.
+                Ask questions, learn new things and explore ideas.
+            </p>
+        </section>
+
+        <section class="cards" id="cards">
+
+            <div class="card">
+                <h3>💻 Programming</h3>
+                <p>Learn Java, Python, HTML, CSS and more.</p>
+            </div>
+
+            <div class="card">
+                <h3>📚 Learning</h3>
+                <p>Understand difficult concepts step by step.</p>
+            </div>
+
+            <div class="card">
+                <h3>✨ Creative Ideas</h3>
+                <p>Explore creative ideas and build projects.</p>
+            </div>
+
+        </section>
+
+        <section class="chat-messages" id="chatMessages"></section>
+
+        <div class="input-area">
+            <input
+                type="text"
+                id="messageInput"
+                placeholder="Ask Siri AI anything..."
+                autocomplete="off"
+            >
+
+            <button class="send-btn" id="sendButton" type="button">
+                Send
+            </button>
+        </div>
+
+        <footer>
+            Siri AI © 2026 | Built with ❤️ by Siri
+        </footer>
+
+    </main>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const newChatButton = document.getElementById("newChat");
+    const historyList = document.getElementById("historyList");
+    const messageInput = document.getElementById("messageInput");
+    const sendButton = document.getElementById("sendButton");
+    const chatMessages = document.getElementById("chatMessages");
+    const welcome = document.getElementById("welcome");
+    const cards = document.getElementById("cards");
+
+    let chats = [];
+    let activeChatId = null;
+
+    // LOAD CHAT HISTORY
+    try {
+        chats = JSON.parse(localStorage.getItem("siriChats")) || [];
+
+        if (!Array.isArray(chats)) {
+            chats = [];
+        }
+
+        // Convert old string messages to objects
+        chats.forEach(function (chat) {
+            if (!Array.isArray(chat.messages)) {
+                chat.messages = [];
+            }
+
+            chat.messages = chat.messages.map(function (message) {
+                return typeof message === "string"
+                    ? { role: "user", text: message }
+                    : message;
+            });
+        });
+
+    } catch (error) {
+        chats = [];
+        console.error("History loading error:", error);
+    }
+
+    function saveChats() {
+        localStorage.setItem("siriChats", JSON.stringify(chats));
+    }
+
+    // CREATE CHAT
+    function createNewChat() {
+        const newChat = {
+            id: Date.now() + Math.random(),
+            title: "New Chat",
+            messages: []
+        };
+
+        chats.unshift(newChat);
+        activeChatId = newChat.id;
+
+        saveChats();
+        renderHistory();
+        renderMessages();
+
+        messageInput.value = "";
+        messageInput.focus();
+    }
+
+    // RENDER HISTORY
+    function renderHistory() {
+        historyList.innerHTML = "";
+
+        chats.forEach(function (chat) {
+            if (chat.messages.length === 0) return;
+
+            const item = document.createElement("div");
+            item.className = "history-item";
+
+            if (chat.id === activeChatId) {
+                item.classList.add("active");
+            }
+
+            const name = document.createElement("span");
+            name.className = "history-name";
+            name.textContent = chat.title;
+
+            const deleteButton = document.createElement("button");
+            deleteButton.className = "delete-chat";
+            deleteButton.textContent = "×";
+            deleteButton.type = "button";
+            deleteButton.title = "Delete chat";
+
+            item.appendChild(name);
+            item.appendChild(deleteButton);
+
+            item.addEventListener("click", function () {
+                activeChatId = chat.id;
+                renderHistory();
+                renderMessages();
+            });
+
+            deleteButton.addEventListener("click", function (event) {
+                event.stopPropagation();
+
+                chats = chats.filter(function (c) {
+                    return c.id !== chat.id;
+                });
+
+                if (activeChatId === chat.id) {
+                    activeChatId = null;
+                    createNewChat();
+                } else {
+                    saveChats();
+                    renderHistory();
+                }
+            });
+
+            historyList.appendChild(item);
+        });
+    }
+
+    // DISPLAY MESSAGES
+    function renderMessages() {
+        chatMessages.innerHTML = "";
+
+        const chat = chats.find(function (c) {
+            return c.id === activeChatId;
+        });
+
+        const hasMessages = chat && chat.messages.length > 0;
+
+        welcome.style.display = hasMessages ? "none" : "block";
+        cards.style.display = hasMessages ? "none" : "grid";
+
+        if (!chat) return;
+
+        chat.messages.forEach(function (message) {
+            const bubble = document.createElement("div");
+
+            bubble.className =
+                message.role === "assistant"
+                    ? "message assistant-message"
+                    : "message user-message";
+
+            bubble.textContent = message.text || "";
+
+            chatMessages.appendChild(bubble);
+        });
+    }
+
+    // SEND MESSAGE
+    async function sendMessage() {
+
+        const message = messageInput.value.trim();
+
+        if (message === "" || sendButton.disabled) return;
+
+        let chat = chats.find(function (c) {
+            return c.id === activeChatId;
+        });
+
+        if (!chat) {
+            createNewChat();
+
+            chat = chats.find(function (c) {
+                return c.id === activeChatId;
+            });
+        }
+
+        // SAVE USER MESSAGE
+        chat.messages.push({
+            role: "user",
+            text: message
+        });
+
+        if (chat.messages.length === 1) {
+            chat.title = message.length > 25
+                ? message.substring(0, 25) + "..."
+                : message;
+        }
+
+        messageInput.value = "";
+
+        saveChats();
+        renderHistory();
+        renderMessages();
+
+        // LOADING MESSAGE
+        const loading = document.createElement("div");
+        loading.className = "loading-message";
+        loading.textContent = "Siri AI is thinking...";
+        chatMessages.appendChild(loading);
+
+        sendButton.disabled = true;
+
+        try {
+            const response = await fetch("/chat", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    message: message
+                })
+            });
+
+            if (!response.ok) {
+                throw new Error("HTTP error: " + response.status);
+            }
+
+            const data = await response.json();
+
+            if (typeof data.reply !== "string") {
+                throw new Error("Invalid Flask response");
+            }
+
+            chat.messages.push({
+                role: "assistant",
+                text: data.reply
+            });
+
+        } catch (error) {
+            console.error("Chat error:", error);
+
+            chat.messages.push({
+                role: "assistant",
+                text: "Sorry! I couldn't connect to the server. Please try again."
+            });
+
+        } finally {
+            sendButton.disabled = false;
+
+            saveChats();
+            renderHistory();
+
+            if (activeChatId === chat.id) {
+                renderMessages();
+            }
+
+            messageInput.focus();
+        }
+    }
+
+    // BUTTON EVENTS
+    newChatButton.addEventListener("click", createNewChat);
+    sendButton.addEventListener("click", sendMessage);
+
+    // ENTER KEY
+    messageInput.addEventListener("keydown", function (event) {
+        if (event.key === "Enter") {
+            sendMessage();
+        }
+    });
+
+    // SUGGESTION CARD EVENTS
+    document.querySelectorAll(".card").forEach(function (card) {
+        card.addEventListener("click", function () {
+
+            document.querySelectorAll(".card").forEach(function (item) {
+                item.classList.remove("active");
+            });
+
+            card.classList.add("active");
+
+            messageInput.value =
+                "Help me with " +
+                card.querySelector("h3").textContent.trim();
+
+            messageInput.focus();
+        });
+    });
+
+    // START APPLICATION
+    renderHistory();
+    createNewChat();
+
+    console.log("Siri AI JavaScript loaded successfully!");
+
+});
+</script>
+
+</body>
+</html>
